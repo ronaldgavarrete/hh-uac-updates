@@ -1,0 +1,32 @@
+name: Semgrep
+
+# Análisis estático de seguridad (reemplaza a code scanning).
+# Corre en PR, los lunes y a mano; no en cada push, para ahorrar minutos.
+on:
+  pull_request:
+    paths-ignore: ['**.md', 'docs/**', 'planificacion/**']
+  schedule:
+    - cron: '30 12 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: semgrep-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Instalar Semgrep
+        run: pipx install semgrep==1.190.0
+      - name: Analizar
+        run: >-
+          semgrep scan --metrics=off --error
+          --config p/php --config p/javascript --config p/python
+          --config p/security-audit --config p/secrets
